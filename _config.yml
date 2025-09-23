@@ -1,0 +1,9 @@
+# _config.yml
+# Basic site metadata and theme
+title: "Parisha Patel — Analytics Portfolio"
+email: "pparisha@bu.edu"
+description: "Analytics at the intersection of technology, governance, and society."
+baseurl: "" # leave empty for username.github.io
+url: "https://parishapatel.github.io"
+theme: minima
+plugins: []
