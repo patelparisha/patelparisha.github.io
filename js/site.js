@@ -73,24 +73,87 @@
     ["Python projects", "SELECT name, result FROM projects WHERE skills LIKE '%Python%';"],
     ["BI tools", "SELECT skill FROM skills WHERE category = 'bi';"],
     ["Experience", "SELECT company, role, start, finish FROM experience ORDER BY start DESC;"],
-    ["Team sizes", "SELECT name, team FROM projects ORDER BY team DESC;"],
-    ["Count by category", "SELECT category, COUNT(*) AS n FROM skills GROUP BY category ORDER BY n DESC;"],
+    ["Skills per category", "SELECT category, COUNT(*) AS n FROM skills GROUP BY category ORDER BY n DESC;"],
     ["Show tables", "SELECT name FROM sqlite_master WHERE type = 'table';"]
   ];
-  const box = $("#sqlBox"), out = $("#sqlOut"), msg = $("#sqlMsg");
-  $("#sqlChips").innerHTML = QUERIES.map((q, i) => `<button class="chip" data-i="${i}">${esc(q[0])}</button>`).join("");
+  // The no-SQL builder: every choice makes a valid query.
+  const SCHEMA = {
+    projects: { cols: ["name, result", "name, skills", "name, topic", "name, course, team", "*"], filters: { skills: "token", course: "value", team: "num" }, order: ["name", "team DESC"] },
+    skills: { cols: ["skill, category", "skill", "*"], filters: { category: "value" }, order: ["skill", "category"] },
+    experience: { cols: ["company, role", "role, start, finish", "company, city", "*"], filters: { company: "value", city: "value" }, order: ["start DESC", "start", "company"] }
+  };
+  const box = $("#sqlBox"), out = $("#sqlOut"), msg = $("#sqlMsg"), tipEl = $("#sqlTip");
+  const bT = $("#bTable"), bC = $("#bCols"), bW = $("#bWhere"), bV = $("#bVal"), bO = $("#bOrder");
+  $("#sqlChips").insertAdjacentHTML("beforeend", QUERIES.map((q, i) => `<button class="chip" data-i="${i}">${esc(q[0])}</button>`).join(""));
   let db = null;
+  const opts = (sel, list, labelFn) => { sel.innerHTML = list.map(v => `<option value="${esc(v)}">${esc(labelFn ? labelFn(v) : v)}</option>`).join(""); };
+  const valuesFor = (table, col) => {
+    if (!db) return [];
+    const kind = SCHEMA[table].filters[col];
+    const rows = (db.exec(`SELECT DISTINCT ${col} FROM ${table} ORDER BY ${col}`)[0] || { values: [] }).values.map(r => String(r[0]));
+    if (kind === "token") return [...new Set(rows.flatMap(r => r.split(",").map(x => x.trim())))].sort((x, y) => x.localeCompare(y));
+    return rows;
+  };
+  const fillTable = () => {
+    const t = bT.value, S = SCHEMA[t];
+    opts(bC, S.cols, v => v === "*" ? "* (everything)" : v);
+    opts(bW, ["", ...Object.keys(S.filters)], v => v ? (S.filters[v] === "num" ? `${v} at least…` : S.filters[v] === "token" ? `${v} include…` : `${v} is…`) : "(no filter)");
+    opts(bO, ["", ...S.order], v => v || "(any order)");
+    fillVals();
+  };
+  const fillVals = () => {
+    const t = bT.value, c = bW.value;
+    bV.hidden = !c;
+    if (c) opts(bV, valuesFor(t, c));
+  };
+  const build = () => {
+    const t = bT.value, c = bW.value, kind = c && SCHEMA[t].filters[c], v = (bV.value || "").replace(/'/g, "''");
+    let q = `SELECT ${bC.value} FROM ${t}`;
+    if (c && v) q += kind === "num" ? ` WHERE ${c} >= ${+v}` : kind === "token" ? ` WHERE ${c} LIKE '%${v}%'` : ` WHERE ${c} = '${v}'`;
+    if (bO.value) q += ` ORDER BY ${bO.value}`;
+    box.value = q + ";"; run();
+  };
+  opts(bT, Object.keys(SCHEMA)); fillTable();
+  bT.addEventListener("change", () => { fillTable(); build(); });
+  bW.addEventListener("change", () => { fillVals(); build(); });
+  [bC, bV, bO].forEach(x => x.addEventListener("change", build));
+
+  // One-line, plain-English fix for whatever went wrong.
+  const tipFor = (err, sql) => {
+    const e = (err || "").toLowerCase(), tables = Object.keys(SCHEMA).join(", ");
+    if (e.startsWith("readonly")) return "This database is read-only. Start your query with <b>SELECT</b>, or use the menus above.";
+    if (e.startsWith("norows")) return "No matches. Try a broader filter, e.g. <b>LIKE '%Python%'</b>, or pick “(no filter)” above.";
+    let m;
+    if ((m = e.match(/no such table: (\w+)/))) return `There's no table called “${esc(m[1])}”. Use one of: <b>${tables}</b>.`;
+    if ((m = e.match(/no such column: ([\w.]+)/))) {
+      const t = (sql.match(/from\s+(\w+)/i) || [])[1], T = t && t.toLowerCase();
+      let cols = null; try { if (T && SCHEMA[T]) { const st = db.prepare(`SELECT * FROM ${T} LIMIT 1`); cols = st.getColumnNames(); st.free(); } } catch (x) {}
+      return `“${esc(m[1])}” isn't a column${T ? ` in ${esc(T)}` : ""}.${cols ? ` Try one of: <b>${cols.join(", ")}</b>.` : ""} Text values need single quotes: <b>'bi'</b>.`;
+    }
+    if (/unrecognized token: "'/.test(e)) return "A quote isn't closed. Text values need a quote on both sides: <b>'bi'</b>.";
+    if (/incomplete input/.test(e)) return "The query stops early. Check for a missing closing quote <b>'</b> or bracket <b>)</b>.";
+    if (/near "(\w+)": syntax error/.test(e)) {
+      const w = e.match(/near "(\w+)"/)[1];
+      if (/^(from|where|order|group|limit)$/.test(w)) return `Something is missing just before <b>${w.toUpperCase()}</b>. Check for a stray comma or a missing column name.`;
+      return `SQL doesn't understand “${esc(w)}”. Check the spelling; the order is <b>SELECT … FROM … WHERE … ORDER BY …</b>.`;
+    }
+    if (/syntax error/.test(e)) return "Syntax error. Pattern: <b>SELECT columns FROM table WHERE column = 'value';</b>";
+    if (/misuse of aggregate|group by/.test(e)) return "When you use COUNT(), add <b>GROUP BY</b> with the column you are counting by.";
+    return "Something's off. Easiest fix: build the query with the menus above, then edit from there.";
+  };
+  const showTip = t => { tipEl.hidden = !t; tipEl.innerHTML = t ? "💡 " + t : ""; };
   const run = () => {
     if (!db) { msg.textContent = "Database still loading…"; return; }
     const sql = box.value.trim();
-    if (/\b(drop|delete|update|insert|alter|create|attach|pragma)\b/i.test(sql)) { out.innerHTML = `<p class="err">Read-only here: try a SELECT.</p>`; return; }
+    if (!sql) { showTip("Type a query, or pick one from the menus above."); return; }
+    if (/\b(drop|delete|update|insert|alter|create|attach|pragma|replace)\b/i.test(sql)) { out.innerHTML = ""; msg.textContent = "not allowed"; showTip(tipFor("readonly", sql)); return; }
     try {
       const res = db.exec(sql);
-      if (!res.length) { out.innerHTML = `<p class="err">No rows.</p>`; msg.textContent = "0 rows"; return; }
+      if (!res.length || !res[0].values.length) { out.innerHTML = ""; msg.textContent = "0 rows"; showTip(tipFor("norows", sql)); return; }
       const { columns, values } = res[0];
       out.innerHTML = `<table><thead><tr>${columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${values.map(r => `<tr>${r.map(v => `<td>${esc(v ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-      msg.textContent = `${values.length} row${values.length === 1 ? "" : "s"}`;
-    } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; msg.textContent = "error"; }
+      msg.textContent = `${values.length} row${values.length === 1 ? "" : "s"}`; showTip("");
+    } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; msg.textContent = "error"; showTip(tipFor(e.message, sql)); }
   };
   $("#sqlChips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { box.value = QUERIES[b.dataset.i][1]; run(); } });
   $("#sqlRun").addEventListener("click", run);
@@ -106,29 +169,38 @@
       P.projects.forEach(p => db.run("INSERT INTO projects VALUES (?,?,?,?,?,?,?)", [p.id, p.name, p.topic, p.course, p.team, p.skills, p.result]));
       P.skills.forEach(s => db.run("INSERT INTO skills VALUES (?,?)", s));
       P.experience.forEach(x => db.run("INSERT INTO experience VALUES (?,?,?,?,?)", [x.company, x.role, x.city, x.start, x.finish]));
-      msg.textContent = "Ready · Ctrl+Enter to run"; run();
+      msg.textContent = "Ready · Ctrl+Enter to run"; fillVals(); run();
     }).catch(() => { msg.textContent = "The SQL engine could not load."; });
   };
   if (document.readyState === "complete") boot(); else window.addEventListener("load", boot);
 
-  /* ── Ask my portfolio: facts only, abstains when unsure ─ */
-  const ASK = ["Has she used Power BI?", "What did she build with AI?", "Is she good at SQL?", "When can she start?", "Does she know Kubernetes?"];
+  /* ── Ask my portfolio: answers only from what's true ─ */
+  const ASK = ["Is she hardworking?", "Is she a team player?", "What did she build with AI?", "Has she used Power BI?", "Why should we hire her?", "What does she do for fun?"];
   $("#askChips").innerHTML = ASK.map(q => `<button class="chip" type="button">${esc(q)}</button>`).join("");
-  const norm = s => " " + s.toLowerCase().replace(/[^a-z0-9/+ ]/g, " ").replace(/\s+/g, " ") + " ";
+  const stem = w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w;
+  const toks = s => s.toLowerCase().replace(/[^a-z0-9/+ ]/g, " ").split(/\s+/).filter(Boolean).map(stem);
+  const WEAK = new Set(["who", "about", "where", "fit", "best", "value", "offer", "bring", "think", "old", "expect", "live", "past", "years", "background", "experience", "work", "different", "nice", "story", "move", "grow"]);
   const answer = q => {
-    const n = norm(q);
+    const qt = toks(q), text = " " + qt.join(" ") + " ";
     let best = null, score = 0;
     window.PP.qa.forEach(item => {
-      const s = item.k.reduce((t, k) => t + (n.includes(" " + k + " ") || (k.length > 4 && n.includes(k)) ? k.length : 0), 0);
+      const s = item.k.reduce((t, k) => {
+        const kt = toks(k);
+        if (kt.length > 1) return t + (text.includes(" " + kt.join(" ") + " ") ? 3 : 0);
+        const w = kt[0], hit = w.length >= 5 ? qt.some(x => x.startsWith(w)) : qt.includes(w);
+        return t + (hit ? (WEAK.has(k) || w.length <= 2 ? 1 : 2) : 0);
+      }, 0);
       if (s > score) { score = s; best = item; }
     });
-    return score >= 2 ? best.a : null;
+    return score >= 1 ? best.a : null;
   };
+  const linkify = s => esc(s).replace("pparisha456@gmail.com", '<a href="mailto:pparisha456@gmail.com">pparisha456@gmail.com</a>');
   const ask = q => {
     if (!q.trim()) return;
     const a = answer(q);
-    const html = `<div class="a${a ? "" : " idk"}"><div class="q">${esc(q)}</div>${a ? esc(a) : "I don't know that from Parisha's records, and I'd rather not guess. Ask her directly: <a href=\"mailto:pparisha456@gmail.com\">pparisha456@gmail.com</a>."}</div>`;
-    $("#askOut").insertAdjacentHTML("afterbegin", html);
+    const body = a ? linkify(a)
+      : `Great question, and one Parisha would love to answer herself: <a href="mailto:pparisha456@gmail.com">pparisha456@gmail.com</a>.<span class="more-q">Meanwhile, ask me about her skills, projects, how she works with a team, or what she's looking for.</span>`;
+    $("#askOut").insertAdjacentHTML("afterbegin", `<div class="a${a ? "" : " idk"}"><div class="q">${esc(q)}</div>${body}</div>`);
     const items = $$("#askOut .a"); if (items.length > 3) items.at(-1).remove();
   };
   $("#askForm").addEventListener("submit", e => { e.preventDefault(); ask($("#askBox").value); $("#askBox").value = ""; });

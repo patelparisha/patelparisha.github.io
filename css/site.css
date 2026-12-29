@@ -57,7 +57,7 @@ h3 { font-size: 1.2rem; }
 .btn:hover { transform: translateY(-1px); color: var(--paper); }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); } .btn.ghost:hover { color: var(--accent); border-color: var(--accent); }
 .portrait { margin: 0; justify-self: center; text-align: center; }
-.portrait img, .portrait-ph { width: min(320px, 70vw); aspect-ratio: 4/5; border-radius: 160px 160px 18px 18px; object-fit: cover; box-shadow: var(--shadow); }
+.portrait img, .portrait-ph { width: min(320px, 70vw); height: auto; aspect-ratio: 4/5; border-radius: 160px 160px 18px 18px; object-fit: cover; box-shadow: var(--shadow); }
 .portrait-ph { display: grid; place-items: center; font: 700 4rem var(--serif); color: var(--paper); background: linear-gradient(160deg, var(--accent), var(--accent-2)); }
 .portrait figcaption { font-size: .85rem; color: var(--ink-2); margin-top: .6rem; }
 @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 3rem; } .portrait { order: -1; } .portrait img, .portrait-ph { width: 180px; border-radius: 50%; aspect-ratio: 1; } }
@@ -191,3 +191,15 @@ body.recruiting .full { display: none; }
 .mail input, .mail textarea { font: 1rem var(--sans); padding: .75rem 1rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .links.big { justify-content: center; flex-wrap: wrap; font-size: 1rem; }
 .foot { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom: 2.5rem; font-size: .82rem; color: var(--ink-2); }
+
+/* v2.1: life photos, SQL builder, tips */
+.life .wide { grid-column: span 2; } .life .wide img { aspect-ratio: 21/9; }
+.life img { box-shadow: var(--shadow); transition: transform .25s; } .life img:hover { transform: scale(1.02); }
+.builder { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .5rem; background: #171c36; border: 1px solid #2b3156; border-radius: 10px; padding: .8rem; margin-bottom: .8rem; font-family: var(--mono); }
+.builder .kw { color: var(--accent); font-weight: 700; font-size: .85rem; }
+.builder select { font: .85rem var(--mono); background: #0f1326; color: #ffd9b3; border: 1px solid #3a4170; border-radius: 8px; padding: .35rem .5rem; max-width: 100%; cursor: pointer; }
+.builder select:focus { border-color: var(--accent); }
+.chips-label { font: .8rem var(--sans); color: #9aa0bd; align-self: center; margin-right: .2rem; }
+.tip { margin: 0 0 .7rem; padding: .55rem .8rem; border-radius: 8px; background: rgba(240,160,90,.12); border: 1px solid rgba(240,160,90,.45); color: #ffd9b3; font-size: .88rem; }
+.tip b { color: var(--accent); }
+.answer .a .more-q { display: block; margin-top: .5rem; font-size: .85rem; color: var(--ink-2); }

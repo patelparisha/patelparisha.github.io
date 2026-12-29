@@ -47,8 +47,7 @@
     </div>
   </div>
   <figure class="portrait">
-    <!-- PHOTO: replace with <img src="img/parisha.jpg" alt="Parisha Patel"> -->
-    <div class="portrait-ph" aria-label="Photo of Parisha Patel (coming soon)">PP</div>
+    <img src="img/parisha.jpg" alt="Parisha Patel smiling, in a white blazer" width="800" height="1000">
     <figcaption>Boston, MA</figcaption>
   </figure>
 </section>
@@ -194,13 +193,20 @@
   <header class="sec-head">
     <p class="kicker">02 — Query me</p>
     <h2>Don't read my résumé. Query it.<span class="dot"></span></h2>
-    <p class="sub">A real SQLite database running in your browser, with three tables: <code>projects</code>, <code>skills</code>, <code>experience</code>. Click a query or write your own.</p>
+    <p class="sub">A real SQLite database running in your browser, with three tables: <code>projects</code>, <code>skills</code>, <code>experience</code>. No SQL needed: pick from the menus and the query writes itself. Or type your own.</p>
   </header>
   <div class="console">
-    <div class="chips" id="sqlChips"></div>
+    <div class="builder" id="sqlBuilder" aria-label="Build a query without writing SQL">
+      <span class="kw">SELECT</span><select id="bCols" aria-label="Columns"></select>
+      <span class="kw">FROM</span><select id="bTable" aria-label="Table"></select>
+      <span class="kw">WHERE</span><select id="bWhere" aria-label="Filter column"></select><select id="bVal" aria-label="Filter value"></select>
+      <span class="kw">ORDER BY</span><select id="bOrder" aria-label="Sort by"></select>
+    </div>
+    <div class="chips" id="sqlChips"><span class="chips-label">Or try:</span></div>
     <label for="sqlBox" class="sr">SQL query</label>
     <textarea id="sqlBox" spellcheck="false" rows="3">SELECT name, result FROM projects WHERE skills LIKE '%Python%';</textarea>
     <div class="console-bar"><button class="btn" id="sqlRun">Run ▶</button><span id="sqlMsg" class="muted">Loading database…</span></div>
+    <p class="tip" id="sqlTip" hidden></p>
     <div class="result" id="sqlOut" aria-live="polite"></div>
   </div>
 </section>
@@ -213,7 +219,7 @@
   </header>
   <div class="rules">
     <div><span class="r-n">i.</span><h3>Ground it in real data</h3><p>An answer is only as good as its source. In Peas of Mind, retrieval over trusted guidelines more than doubled correctness.</p></div>
-    <div><span class="r-n">ii.</span><h3>Teach it to say "I don't know"</h3><p>Abstaining beats a confident wrong answer, especially when health or money is involved. The "Ask" box on this page works the same way.</p></div>
+    <div><span class="r-n">ii.</span><h3>Teach it to say "I don't know"</h3><p>Abstaining beats a confident wrong answer, especially when health or money is involved. The "Ask" box on this page only answers from what's true.</p></div>
     <div><span class="r-n">iii.</span><h3>Keep a human on what matters</h3><p>At Brightstar I prototyped agentic workflows with human-in-the-loop review: AI drafts, people decide.</p></div>
   </div>
 </section>
@@ -266,12 +272,12 @@
 <section id="ask" class="wrap band">
   <header class="sec-head">
     <p class="kicker">06 — Ask my portfolio</p>
-    <h2>Ask anything. It only answers from facts.<span class="dot"></span></h2>
-    <p class="sub">No AI model guessing here: it matches your question to answers I wrote, and if it can't find one, it says so.</p>
+    <h2>Ask anything about me<span class="dot"></span></h2>
+    <p class="sub">Skills, projects, how I work, what I'm like on a team. Every answer is written from my real experience; no AI model is making things up.</p>
   </header>
   <form class="ask" id="askForm">
     <label for="askBox" class="sr">Your question</label>
-    <input id="askBox" placeholder="e.g. Has she used Power BI?" autocomplete="off">
+    <input id="askBox" placeholder="e.g. Is she a team player?" autocomplete="off">
     <button class="btn">Ask</button>
   </form>
   <div class="chips" id="askChips"></div>
@@ -285,20 +291,20 @@
     <!-- NOW: update monthly -->
     <ul class="now">
       <li><b>Looking for</b> my first full-time data/AI analyst role (from Jan 2027).</li>
-      <li><b>Building</b> this site's SQL console and fact-only Q&A.</li>
-      <li><b>Learning</b> <!-- TODO Parisha: replace with what you are learning --> [what you're learning now]</li>
+      <li><b>Building</b> this site: a SQL console anyone can use, and an Ask box that only tells the truth.</li>
+      <li><b>Learning</b> how to evaluate agentic AI: when an agent should act, when it should ask, and when it should stop.</li>
       <li><b>Just finished</b> my MS in Business Analytics at BU Questrom.</li>
     </ul>
     <p class="muted small">Last updated December 2026.</p>
   </div>
   <div>
     <header class="sec-head"><p class="kicker">08 — Off the clock</p><h2>Life<span class="dot"></span></h2></header>
-    <!-- LIFE: replace each .ph with <img src="img/life/....jpg" alt="..."> -->
     <div class="life">
-      <figure><div class="ph">photo</div><figcaption>Oracle Analytics & Data Summit 2026</figcaption></figure>
-      <figure><div class="ph">photo</div><figcaption>MSBA graduation party, Dec 18</figcaption></figure>
-      <figure><div class="ph">photo</div><figcaption>Erasmus+ semester, Valladolid</figcaption></figure>
-      <figure><div class="ph">photo</div><figcaption>Ahmedabad University days</figcaption></figure>
+      <figure class="wide"><img src="img/life/cohort.jpg" alt="A large group photo of the BU MSBA cohort at a mixer" loading="lazy"><figcaption>The MSBA cohort, all in one frame</figcaption></figure>
+      <figure><img src="img/life/bu-classmates.jpg" alt="Parisha with classmates outside BU's Howard Thurman Center" loading="lazy"><figcaption>With classmates outside BU's Howard Thurman Center</figcaption></figure>
+      <figure><img src="img/life/friends-game.jpg" alt="Selfie with friends in the stands at a game" loading="lazy"><figcaption>Cheering from the stands with friends</figcaption></figure>
+      <figure><img src="img/life/festive-night.jpg" alt="Parisha in a festive Indian outfit at night" loading="lazy"><figcaption>Dressed up for a festive night</figcaption></figure>
+      <figure><img src="img/life/out-exploring.jpg" alt="Parisha standing by a wooden staircase" loading="lazy"><figcaption>Out exploring</figcaption></figure>
     </div>
   </div>
 </section>
